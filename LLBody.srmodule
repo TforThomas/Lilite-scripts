@@ -1,0 +1,4 @@
+#!name=LiLite Body Local
+#!desc=仅保留指定接口最近一次非空正文。手动运行 LLRead.js 查看，LLClear.js 清除。请单独设置 HTTPS 解密。
+[Script]
+LLBody = type=http-request,pattern=^https:\/\/czryz\.ink(?::443)?\/lilite\/api\/release\.php(?:\?|$),requires-body=true,binary-body-mode=true,max-size=1048576,script-path=https://raw.githubusercontent.com/TforThomas/Lilite-scripts/ba3792346ba3bf4d09fd800b93e50a1087faf092/LLBody.js,timeout=8
