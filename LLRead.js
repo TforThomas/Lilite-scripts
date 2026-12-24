@@ -1,4 +1,5 @@
-// Manual only. Never add this reader to a network rule. Edit PAGE for long output.
+// Run manually in Shadowrocket. Leave the URL pattern empty and do not save a rule.
+// Set the script argument to READ, READ-2, ... or BASE64, BASE64-2, ...
 (function(){
   "use strict";
   var K="LLBody.v3.7c49d3", PAGE=1, MODE="text", pageSize=3000;
@@ -12,9 +13,14 @@
     }return decodeURIComponent(out);
   }
   try{
-    if(typeof $request!=="undefined"&&$request&&$request.url){log("只允许手动运行查看。");return;}
+    // A manual HTTP test may supply a synthetic $request. Never inspect its URL or body.
+    var arg=typeof $argument==="string"?$argument.trim().toUpperCase():"";
+    var opt=/^(READ|BASE64)(?:-([1-9][0-9]{0,5}))?$/.exec(arg);
+    if(!opt){log("未读取。请在参数栏填写 READ，表达式留空，直接点运行脚本。");return;}
+    PAGE=Number(opt[2]||1);
+    if(opt[1]==="BASE64")MODE="base64";
     var last=$persistentStore.read(K+".status"),raw=$persistentStore.read(K);
-    log("最近一次触发（UTC） "+(last||"未见记录"));
+    log("最近一次触发（UTC） "+(last&&last!=="-"?last:"未见记录"));
     if(!raw||raw==="-"){log("没有已保存的非空正文。");return;}
     var x=JSON.parse(raw),s=x.data,fmt=x.format;
     if(fmt==="base64"&&MODE!=="base64"){
@@ -22,10 +28,11 @@
     }
     var total=Math.max(1,Math.ceil(s.length/pageSize));
     log("最近一次非空正文（UTC） "+x.time+" | "+fmt+" | 页 "+PAGE+"/"+total);
-    if(PAGE<1||PAGE>total){log("请检查 PAGE。");return;}
+    if(PAGE<1||PAGE>total){log("页码超出范围，请检查参数。");return;}
     var first=(PAGE-1)*pageSize,end=Math.min(PAGE*pageSize,s.length);
-    for(var i=first;i<end;i+=500)log(s.slice(i,Math.min(i+500,end)));
-    log(total>PAGE?"下一页请把 PAGE 改为 "+(PAGE+1):"正文结束");
+    function boundary(i){return i>0 && i<s.length && /[\uDC00-\uDFFF]/.test(s.charAt(i)) && /[\uD800-\uDBFF]/.test(s.charAt(i-1)) ? i-1 : i;}
+    for(var i=first;i<end;i+=500)log(s.slice(boundary(i),boundary(Math.min(i+500,end))));
+    log(total>PAGE?"下一页请把参数改为 "+opt[1]+"-"+(PAGE+1):"正文结束");
   }catch(ignore){log("读取失败。请检查本地脚本存储权限。");}
   finally{$done({});}
 })();
